@@ -2,6 +2,10 @@
 
 An interactive, single-file HTML application for exploring finite groups through multiple visual representations.
 
+### [Launch App](https://brendanjameslynskey.github.io/Group_Theory_Visualiser/)
+
+---
+
 ## Features
 
 ### Cayley Graph
@@ -23,10 +27,6 @@ Visualise group actions on a regular polygon. Click symmetry buttons to apply ro
 - **Symmetric groups** S_3, S_4
 - **Klein four-group** V_4
 - **Quaternion group** Q_8
-
-## Usage
-
-Open `index.html` in any modern browser. No build step or external dependencies required (aside from Google Fonts loaded via CDN).
 
 ## Technical Details
 
