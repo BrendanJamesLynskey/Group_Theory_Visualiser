@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Group Theory Visualiser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #141420;
+  --surface2: #1a1a2a;
+  --border: #2a2a3e;
+  --text: #e0e0ec;
+  --muted: #8888a8;
+  --accent: #6c8cff;
+  --accent2: #ff6c8c;
+  --accent3: #6cffc8;
+  --accent4: #ffdc50;
+  --accent5: #c86cff;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+header {
+  text-align: center;
+  padding: 24px 20px 16px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, #10101a 0%, var(--bg) 100%);
+}
+header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), var(--accent5), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+header p { color: var(--muted); margin-top: 6px; font-size: 0.92rem; }
+
+.controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-wrap: wrap;
+}
+.controls-bar label {
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+}
+.controls-bar select {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem;
+  cursor: pointer;
+  outline: none;
+  min-width: 180px;
+}
+.controls-bar select:focus { border-color: var(--accent); }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 10px 20px 0;
+  background: var(--bg);
+}
+.tab-btn {
+  padding: 10px 22px;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn:hover { color: var(--text); background: var(--surface); }
+.tab-btn.active {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--border);
+}
+
+.tab-content {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0 12px 12px 12px;
+  margin: 0 20px 20px;
+  padding: 20px;
+  min-height: 600px;
+  position: relative;
+}
+.tab-content.active { display: block; }
+
+.info-panel {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 0.85rem;
+  max-width: 280px;
+  z-index: 10;
+  pointer-events: none;
+}
+.info-panel h3 {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.info-panel .info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.info-panel .info-row:last-child { border-bottom: none; }
+.info-panel .info-label { color: var(--muted); }
+.info-panel .info-value { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; }
+
+canvas {
+  display: block;
+  border-radius: 8px;
+}
+
+/* Cayley table */
+.cayley-table-wrap {
+  overflow: auto;
+  max-height: 560px;
+  border-radius: 8px;
+}
+.cayley-table {
+  border-collapse: collapse;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+}
+.cayley-table th, .cayley-table td {
+  padding: 6px 10px;
+  text-align: center;
+  border: 1px solid var(--border);
+  min-width: 40px;
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+.cayley-table th {
+  background: var(--surface2);
+  color: var(--accent);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.cayley-table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+}
+.cayley-table td:first-child {
+  background: var(--surface2);
+  color: var(--accent);
+  font-weight: 600;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.cayley-table td.highlight-row { background: rgba(108,140,255,0.12); }
+.cayley-table td.highlight-col { background: rgba(108,140,255,0.12); }
+.cayley-table td.highlight-cell { background: rgba(108,140,255,0.3); color: #fff; font-weight: 700; }
+.cayley-table td.highlight-both { background: rgba(108,140,255,0.2); }
+
+.table-controls {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  align-items: center;
+}
+.table-controls button {
+  padding: 6px 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.table-controls button:hover { border-color: var(--accent); }
+.table-controls button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* Subgroup lattice */
+.lattice-sidebar {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 0.85rem;
+  max-width: 320px;
+  max-height: 540px;
+  overflow-y: auto;
+  z-index: 10;
+}
+.lattice-sidebar h3 {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.subgroup-item {
+  padding: 6px 8px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+}
+.subgroup-item:hover { background: rgba(108,140,255,0.1); }
+.subgroup-item.selected { background: rgba(108,140,255,0.2); border: 1px solid var(--accent); }
+.subgroup-item .sg-normal { color: var(--accent3); font-size: 0.72rem; margin-left: 6px; }
+
+/* Symmetry playground */
+.sym-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.sym-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.sym-btn:hover { border-color: var(--accent); background: rgba(108,140,255,0.08); }
+.sym-btn.rotation { border-color: rgba(108,140,255,0.4); }
+.sym-btn.reflection { border-color: rgba(255,108,140,0.4); }
+.sym-btn.active-sym { background: var(--accent); color: #fff; }
+
+.sym-status {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 12px;
+  min-height: 24px;
+}
+.sym-status span { color: var(--accent); }
+
+.composition-display {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--bg);
+  border-radius: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--muted);
+  min-height: 40px;
+}
+.composition-display span.op { color: var(--accent); }
+.composition-display span.eq { color: var(--accent2); }
+.composition-display span.res { color: var(--accent3); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+@media (max-width: 800px) {
+  .tabs { padding: 10px 10px 0; }
+  .tab-content { margin: 0 10px 10px; padding: 12px; }
+  .tab-btn { padding: 8px 14px; font-size: 0.8rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Group Theory Visualiser</h1>
+  <p>Explore Cayley graphs, multiplication tables, subgroup lattices, and symmetry actions</p>
+</header>
+
+<div class="controls-bar">
+  <label>Group</label>
+  <select id="group-select"></select>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="cayley-graph">Cayley Graph</button>
+  <button class="tab-btn" data-tab="cayley-table">Multiplication Table</button>
+  <button class="tab-btn" data-tab="subgroup-lattice">Subgroup Lattice</button>
+  <button class="tab-btn" data-tab="symmetry-playground">Symmetry Playground</button>
+</div>
+
+<div id="cayley-graph" class="tab-content active">
+  <canvas id="graph-canvas"></canvas>
+  <div class="info-panel" id="graph-info" style="display:none;">
+    <h3>Element Info</h3>
+    <div id="graph-info-content"></div>
+  </div>
+</div>
+
+<div id="cayley-table" class="tab-content">
+  <div class="table-controls">
+    <button id="btn-color-element" class="active">Color by element</button>
+    <button id="btn-color-subgroup">Color by subgroup</button>
+  </div>
+  <div class="cayley-table-wrap" id="table-wrap"></div>
+</div>
+
+<div id="subgroup-lattice" class="tab-content">
+  <canvas id="lattice-canvas"></canvas>
+  <div class="lattice-sidebar" id="lattice-sidebar">
+    <h3>Subgroups</h3>
+    <div id="subgroup-list"></div>
+  </div>
+</div>
+
+<div id="symmetry-playground" class="tab-content">
+  <div class="sym-controls" id="sym-controls"></div>
+  <div class="sym-status" id="sym-status">Click a symmetry to apply it.</div>
+  <canvas id="sym-canvas"></canvas>
+  <div class="composition-display" id="composition-display">Compose symmetries by clicking multiple buttons.</div>
+</div>
+
+<script>
+// ============================================================
+// GROUP DEFINITIONS
+// ============================================================
+
+const GENERATOR_COLORS = ['#6c8cff','#ff6c8c','#6cffc8','#ffdc50','#c86cff','#ff9c6c'];
+
+function mod(a, n) { return ((a % n) + n) % n; }
+
+// Permutation utilities
+function permMul(a, b) {
+  // a*b means: first apply b, then a  (standard right-to-left composition)
+  const n = a.length;
+  const c = new Array(n);
+  for (let i = 0; i < n; i++) c[i] = a[b[i]];
+  return c;
+}
+function permInv(a) {
+  const n = a.length;
+  const c = new Array(n);
+  for (let i = 0; i < n; i++) c[a[i]] = i;
+  return c;
+}
+function permEq(a, b) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+function permId(n) {
+  const a = new Array(n);
+  for (let i = 0; i < n; i++) a[i] = i;
+  return a;
+}
+function permOrder(p) {
+  const id = permId(p.length);
+  let cur = p.slice();
+  for (let i = 1; i <= p.length * 10; i++) {
+    if (permEq(cur, id)) return i;
+    cur = permMul(cur, p);
+  }
+  return -1;
+}
+function permToCycles(p) {
+  const n = p.length;
+  const visited = new Array(n).fill(false);
+  const cycles = [];
+  for (let i = 0; i < n; i++) {
+    if (visited[i] || p[i] === i) continue;
+    const cycle = [];
+    let j = i;
+    while (!visited[j]) {
+      visited[j] = true;
+      cycle.push(j + 1); // 1-indexed
+      j = p[j];
+    }
+    if (cycle.length > 1) cycles.push(cycle);
+  }
+  if (cycles.length === 0) return 'e';
+  return cycles.map(c => '(' + c.join(' ') + ')').join('');
+}
+
+// Generate group from generators (as permutations)
+function generateGroup(generators, n) {
+  const elements = [permId(n)];
+  const elementSet = new Set([permId(n).join(',')]);
+  const queue = [permId(n)];
+  while (queue.length > 0) {
+    const cur = queue.shift();
+    for (const gen of generators) {
+      const prod = permMul(gen, cur);
+      const key = prod.join(',');
+      if (!elementSet.has(key)) {
+        elementSet.add(key);
+        elements.push(prod);
+        queue.push(prod);
+      }
+    }
+  }
+  return elements;
+}
+
+function findElementIndex(elements, p) {
+  const key = p.join(',');
+  for (let i = 0; i < elements.length; i++) {
+    if (elements[i].join(',') === key) return i;
+  }
+  return -1;
+}
+
+// Build multiplication table: table[i][j] = index of elements[i] * elements[j]
+function buildMultTable(elements) {
+  const n = elements.length;
+  const table = [];
+  for (let i = 0; i < n; i++) {
+    table[i] = [];
+    for (let j = 0; j < n; j++) {
+      const prod = permMul(elements[i], elements[j]);
+      table[i][j] = findElementIndex(elements, prod);
+    }
+  }
+  return table;
+}
+
+// Group definitions
+function makeGroup(type, param) {
+  let generators, permSize, names, genIndices;
+
+  if (type === 'cyclic') {
+    const n = param;
+    permSize = n;
+    // rotation r: i -> (i+1) mod n
+    const r = new Array(n);
+    for (let i = 0; i < n; i++) r[i] = (i + 1) % n;
+    generators = [r];
+    const elements = generateGroup(generators, permSize);
+    // Name elements
+    names = elements.map((el, idx) => {
+      if (idx === 0) return 'e';
+      // Find power
+      let cur = permId(n);
+      for (let k = 1; k <= n; k++) {
+        cur = permMul(r, cur);
+        if (permEq(cur, el)) return k === 1 ? 'r' : 'r' + superscript(k);
+      }
+      return '?';
+    });
+    genIndices = [findElementIndex(elements, r)];
+    return { elements, generators, names, genIndices, permSize, type, param };
+  }
+
+  if (type === 'dihedral') {
+    const n = param;
+    permSize = n;
+    // rotation r: i -> (i+1) mod n
+    const r = new Array(n);
+    for (let i = 0; i < n; i++) r[i] = (i + 1) % n;
+    // reflection s: i -> (n-i) mod n
+    const s = new Array(n);
+    for (let i = 0; i < n; i++) s[i] = (n - i) % n;
+    generators = [r, s];
+    const elements = generateGroup(generators, permSize);
+    names = elements.map((el) => {
+      if (permEq(el, permId(n))) return 'e';
+      // Check if it's a pure rotation
+      let cur = permId(n);
+      for (let k = 1; k < n; k++) {
+        cur = permMul(r, cur);
+        if (permEq(cur, el)) return k === 1 ? 'r' : 'r' + superscript(k);
+      }
+      // It's a reflection type: s*r^k
+      cur = s;
+      if (permEq(cur, el)) return 's';
+      for (let k = 1; k < n; k++) {
+        cur = permMul(s, r);
+        let rk = permId(n);
+        for (let j = 0; j < k; j++) rk = permMul(r, rk);
+        const prod = permMul(s, rk);
+        if (permEq(prod, el)) return k === 1 ? 'sr' : 'sr' + superscript(k);
+      }
+      return '?';
+    });
+    genIndices = [findElementIndex(elements, r), findElementIndex(elements, s)];
+    return { elements, generators, names, genIndices, permSize, type, param };
+  }
+
+  if (type === 'symmetric') {
+    const n = param;
+    permSize = n;
+    // Generate all permutations
+    const elements = [];
+    function permutations(arr, l = 0) {
+      if (l === arr.length - 1) { elements.push(arr.slice()); return; }
+      for (let i = l; i < arr.length; i++) {
+        [arr[l], arr[i]] = [arr[i], arr[l]];
+        permutations(arr, l + 1);
+        [arr[l], arr[i]] = [arr[i], arr[l]];
+      }
+    }
+    permutations(permId(n));
+    // Sort so identity is first
+    elements.sort((a, b) => {
+      for (let i = 0; i < n; i++) { if (a[i] !== b[i]) return a[i] - b[i]; }
+      return 0;
+    });
+    // Generators: (0 1) transposition and (0 1 2 ... n-1) cycle
+    const trans = permId(n);
+    trans[0] = 1; trans[1] = 0;
+    const cyc = new Array(n);
+    for (let i = 0; i < n; i++) cyc[i] = (i + 1) % n;
+    generators = [trans, cyc];
+    names = elements.map(el => {
+      const c = permToCycles(el);
+      return c;
+    });
+    genIndices = [findElementIndex(elements, trans), findElementIndex(elements, cyc)];
+    return { elements, generators, names, genIndices, permSize, type, param };
+  }
+
+  if (type === 'klein') {
+    permSize = 4;
+    const e = [0,1,2,3];
+    const a = [1,0,3,2];
+    const b = [2,3,0,1];
+    const c = [3,2,1,0];
+    const elements = [e, a, b, c];
+    generators = [a, b];
+    names = ['e', 'a', 'b', 'c'];
+    genIndices = [1, 2];
+    return { elements, generators, names, genIndices, permSize, type, param };
+  }
+
+  if (type === 'quaternion') {
+    // Q8 as permutations on 8 elements
+    // Elements: 1, -1, i, -i, j, -j, k, -k indexed 0..7
+    permSize = 8;
+    // We represent Q8 multiplication as permutations of these 8 elements
+    // Let: 0=1, 1=-1, 2=i, 3=-i, 4=j, 5=-j, 6=k, 7=-k
+    // Right-multiply by i: 1->i, -1->-i, i->-1, -i->1, j->k, -j->-k, k->-j, -k->j
+    const ri = [2, 3, 1, 0, 6, 7, 5, 4];
+    // Right-multiply by j: 1->j, -1->-j, i->-k, -i->k, j->-1, -j->1, k->i, -k->-i
+    const rj = [4, 5, 7, 6, 1, 0, 2, 3];
+    generators = [ri, rj];
+    const elements = generateGroup(generators, permSize);
+    // Name them
+    const q8names = { '0,1,2,3,4,5,6,7': 'e' };
+    // Build name map by multiplying
+    const nameMap = new Map();
+    nameMap.set(permId(8).join(','), 'e'); // 1
+    let cur = ri;
+    nameMap.set(cur.join(','), 'i');
+    cur = permMul(ri, ri);
+    nameMap.set(cur.join(','), '-1');
+    cur = permMul(ri, permMul(ri, ri));
+    nameMap.set(cur.join(','), '-i');
+    cur = rj;
+    nameMap.set(cur.join(','), 'j');
+    cur = permMul(rj, rj);
+    // This should be -1, already mapped
+    cur = permMul(rj, permMul(rj, rj));
+    nameMap.set(cur.join(','), '-j');
+    // k = ij
+    const rk = permMul(ri, rj);
+    nameMap.set(rk.join(','), 'k');
+    const rnk = permMul(rk, permMul(rk, rk)); // k^3 = -k
+    nameMap.set(rnk.join(','), '-k');
+
+    names = elements.map(el => nameMap.get(el.join(',')) || '?');
+    genIndices = [findElementIndex(elements, ri), findElementIndex(elements, rj)];
+    return { elements, generators, names, genIndices, permSize, type, param };
+  }
+
+  return null;
+}
+
+function superscript(n) {
+  const sup = '\u2070\u00B9\u00B2\u00B3\u2074\u2075\u2076\u2077\u2078\u2079';
+  return String(n).split('').map(d => sup[parseInt(d)]).join('');
+}
+
+// ============================================================
+// SUBGROUP COMPUTATION
+// ============================================================
+
+function findAllSubgroups(group) {
+  const { elements, permSize } = group;
+  const n = elements.length;
+  const table = buildMultTable(elements);
+
+  // Generate closure of a set of element indices
+  function closure(indices) {
+    const set = new Set(indices);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      const arr = [...set];
+      for (const a of arr) {
+        for (const b of arr) {
+          const prod = table[a][b];
+          if (!set.has(prod)) { set.add(prod); changed = true; }
+          // Also add inverses
+          const inv = findInverseIdx(a, table, n);
+          if (!set.has(inv)) { set.add(inv); changed = true; }
+        }
+      }
+    }
+    return [...set].sort((a,b) => a - b);
+  }
+
+  function findInverseIdx(idx, table, n) {
+    for (let j = 0; j < n; j++) {
+      if (table[idx][j] === 0) return j;
+    }
+    return 0;
+  }
+
+  // Generate subgroups from all subsets of generators
+  const subgroupSet = new Set();
+  const subgroups = [];
+
+  // Always include trivial and full group
+  const trivialKey = '0';
+  subgroupSet.add(trivialKey);
+  subgroups.push([0]);
+
+  // Generate from each element
+  for (let i = 1; i < n; i++) {
+    const sg = closure([0, i]);
+    const key = sg.join(',');
+    if (!subgroupSet.has(key)) {
+      subgroupSet.add(key);
+      subgroups.push(sg);
+    }
+  }
+
+  // Generate from pairs
+  if (n <= 24) {
+    for (let i = 1; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const sg = closure([0, i, j]);
+        const key = sg.join(',');
+        if (!subgroupSet.has(key)) {
+          subgroupSet.add(key);
+          subgroups.push(sg);
+        }
+      }
+    }
+  }
+
+  // Full group
+  const fullKey = Array.from({length: n}, (_, i) => i).join(',');
+  if (!subgroupSet.has(fullKey)) {
+    subgroups.push(Array.from({length: n}, (_, i) => i));
+  }
+
+  // Sort by size
+  subgroups.sort((a, b) => a.length - b.length || a[0] - b[0]);
+
+  return subgroups;
+}
+
+function isNormalSubgroup(sgIndices, group) {
+  const { elements, permSize } = group;
+  const table = buildMultTable(elements);
+  const n = elements.length;
+  const sgSet = new Set(sgIndices);
+
+  // H is normal if gHg^{-1} = H for all g
+  for (let g = 0; g < n; g++) {
+    // Find g inverse
+    let gInv = 0;
+    for (let j = 0; j < n; j++) {
+      if (table[g][j] === 0) { gInv = j; break; }
+    }
+    for (const h of sgIndices) {
+      const conj = table[table[g][h]][gInv]; // g*h*g^{-1} -- but wait, table is left-mult
+      // table[a][b] = a*b, so g*h = table[g][h], then (g*h)*g^{-1} = table[table[g][h]][gInv]
+      if (!sgSet.has(conj)) return false;
+    }
+  }
+  return true;
+}
+
+// ============================================================
+// GLOBAL STATE
+// ============================================================
+
+let currentGroup = null;
+let currentMultTable = null;
+let currentSubgroups = null;
+let currentTab = 'cayley-graph';
+
+// Cayley graph state
+let graphNodes = [];
+let graphEdges = [];
+let hoveredNode = -1;
+let graphDragNode = -1;
+let graphOffsetX = 0, graphOffsetY = 0;
+
+// Symmetry playground state
+let symCurrentPerm = null;
+let symAnimating = false;
+let symAnimStart = 0;
+let symAnimFrom = null;
+let symAnimTo = null;
+let symComposition = [];
+let symPolygonN = 3;
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+
+function populateGroupSelect() {
+  const sel = document.getElementById('group-select');
+  const groups = [];
+
+  for (let n = 2; n <= 20; n++) groups.push({ label: `Z_${n} (Cyclic)`, type: 'cyclic', param: n });
+  groups.push({ label: '---', disabled: true });
+  for (let n = 3; n <= 12; n++) groups.push({ label: `D_${n} (Dihedral)`, type: 'dihedral', param: n });
+  groups.push({ label: '---', disabled: true });
+  groups.push({ label: 'S_3 (Symmetric)', type: 'symmetric', param: 3 });
+  groups.push({ label: 'S_4 (Symmetric)', type: 'symmetric', param: 4 });
+  groups.push({ label: '---', disabled: true });
+  groups.push({ label: 'V_4 (Klein four)', type: 'klein', param: 4 });
+  groups.push({ label: 'Q_8 (Quaternion)', type: 'quaternion', param: 8 });
+
+  for (const g of groups) {
+    const opt = document.createElement('option');
+    if (g.disabled) {
+      opt.disabled = true;
+      opt.textContent = '────────────';
+    } else {
+      opt.value = g.type + ':' + g.param;
+      opt.textContent = g.label;
+    }
+    sel.appendChild(opt);
+  }
+
+  sel.addEventListener('change', () => {
+    const [type, param] = sel.value.split(':');
+    loadGroup(type, parseInt(param));
+  });
+}
+
+function loadGroup(type, param) {
+  currentGroup = makeGroup(type, param);
+  currentMultTable = buildMultTable(currentGroup.elements);
+  currentSubgroups = findAllSubgroups(currentGroup);
+
+  // Determine polygon N for symmetry playground
+  if (type === 'dihedral') symPolygonN = param;
+  else if (type === 'cyclic') symPolygonN = param;
+  else if (type === 'symmetric' && param === 3) symPolygonN = 3;
+  else if (type === 'symmetric' && param === 4) symPolygonN = 4;
+  else if (type === 'klein') symPolygonN = 4;
+  else if (type === 'quaternion') symPolygonN = 4;
+  else symPolygonN = param;
+
+  symCurrentPerm = permId(currentGroup.permSize);
+  symComposition = [];
+
+  initCayleyGraph();
+  renderCurrentTab();
+}
+
+// ============================================================
+// TAB MANAGEMENT
+// ============================================================
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    const tabId = btn.dataset.tab;
+    document.getElementById(tabId).classList.add('active');
+    currentTab = tabId;
+    renderCurrentTab();
+  });
+});
+
+function renderCurrentTab() {
+  if (!currentGroup) return;
+  if (currentTab === 'cayley-graph') renderCayleyGraph();
+  else if (currentTab === 'cayley-table') renderCayleyTable();
+  else if (currentTab === 'subgroup-lattice') renderSubgroupLattice();
+  else if (currentTab === 'symmetry-playground') renderSymmetryPlayground();
+}
+
+// ============================================================
+// CAYLEY GRAPH
+// ============================================================
+
+function initCayleyGraph() {
+  if (!currentGroup) return;
+  const n = currentGroup.elements.length;
+  const canvas = document.getElementById('graph-canvas');
+  const W = canvas.parentElement.clientWidth - 40;
+  const H = Math.max(500, canvas.parentElement.clientHeight - 40);
+  canvas.width = W;
+  canvas.height = H;
+
+  const cx = W / 2, cy = H / 2;
+  const radius = Math.min(W, H) * 0.38;
+
+  // Circular layout
+  graphNodes = [];
+  for (let i = 0; i < n; i++) {
+    const angle = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    graphNodes.push({
+      x: cx + radius * Math.cos(angle),
+      y: cy + radius * Math.sin(angle),
+      vx: 0, vy: 0
+    });
+  }
+
+  // Build edges from generators
+  graphEdges = [];
+  const table = currentMultTable;
+  for (let gi = 0; gi < currentGroup.genIndices.length; gi++) {
+    const genIdx = currentGroup.genIndices[gi];
+    for (let i = 0; i < n; i++) {
+      const j = table[i][genIdx];
+      graphEdges.push({ from: i, to: j, gen: gi });
+    }
+  }
+
+  hoveredNode = -1;
+}
+
+function renderCayleyGraph() {
+  const canvas = document.getElementById('graph-canvas');
+  const W = canvas.parentElement.clientWidth - 40;
+  const H = Math.max(500, canvas.parentElement.clientHeight - 60);
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  if (!currentGroup || graphNodes.length === 0) {
+    initCayleyGraph();
+  }
+
+  ctx.fillStyle = '#0d0d16';
+  ctx.fillRect(0, 0, W, H);
+
+  const n = currentGroup.elements.length;
+
+  // Draw edges
+  for (const edge of graphEdges) {
+    const from = graphNodes[edge.from];
+    const to = graphNodes[edge.to];
+    const color = GENERATOR_COLORS[edge.gen % GENERATOR_COLORS.length];
+    const isHighlighted = hoveredNode >= 0 && (edge.from === hoveredNode || edge.to === hoveredNode);
+
+    ctx.beginPath();
+    ctx.strokeStyle = isHighlighted ? color : hexAlpha(color, 0.35);
+    ctx.lineWidth = isHighlighted ? 2.5 : 1.2;
+
+    if (edge.from === edge.to) {
+      // Self-loop
+      ctx.arc(from.x, from.y - 18, 12, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      // Curved edge with arrow
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const mx = (from.x + to.x) / 2;
+      const my = (from.y + to.y) / 2;
+      // Offset perpendicular for curve
+      const nx = -dy / dist * 15;
+      const ny = dx / dist * 15;
+      const cpx = mx + nx;
+      const cpy = my + ny;
+
+      ctx.moveTo(from.x, from.y);
+      ctx.quadraticCurveTo(cpx, cpy, to.x, to.y);
+      ctx.stroke();
+
+      // Arrow head
+      const t = 0.85;
+      const ax = (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * cpx + t * t * to.x;
+      const ay = (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * cpy + t * t * to.y;
+      const tax = 2 * (1 - t) * (cpx - from.x) + 2 * t * (to.x - cpx);
+      const tay = 2 * (1 - t) * (cpy - from.y) + 2 * t * (to.y - cpy);
+      const ta = Math.atan2(tay, tax);
+      const aSize = 8;
+
+      ctx.beginPath();
+      ctx.fillStyle = isHighlighted ? color : hexAlpha(color, 0.5);
+      ctx.moveTo(ax + aSize * Math.cos(ta), ay + aSize * Math.sin(ta));
+      ctx.lineTo(ax + aSize * 0.5 * Math.cos(ta + 2.4), ay + aSize * 0.5 * Math.sin(ta + 2.4));
+      ctx.lineTo(ax + aSize * 0.5 * Math.cos(ta - 2.4), ay + aSize * 0.5 * Math.sin(ta - 2.4));
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Draw nodes
+  const nodeRadius = n <= 12 ? 20 : n <= 24 ? 16 : 12;
+  for (let i = 0; i < n; i++) {
+    const node = graphNodes[i];
+    const isHovered = i === hoveredNode;
+
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, nodeRadius, 0, Math.PI * 2);
+    if (isHovered) {
+      ctx.fillStyle = 'rgba(108,140,255,0.3)';
+      ctx.fill();
+      ctx.strokeStyle = '#6c8cff';
+      ctx.lineWidth = 2.5;
+    } else {
+      ctx.fillStyle = 'rgba(20,20,36,0.9)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(108,140,255,0.5)';
+      ctx.lineWidth = 1.5;
+    }
+    ctx.stroke();
+
+    // Label
+    ctx.fillStyle = isHovered ? '#fff' : '#c0c0d8';
+    ctx.font = `${n <= 12 ? 13 : 11}px 'JetBrains Mono', monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(currentGroup.names[i], node.x, node.y);
+  }
+
+  // Legend
+  ctx.font = "12px 'DM Sans', sans-serif";
+  let ly = 24;
+  for (let gi = 0; gi < currentGroup.genIndices.length; gi++) {
+    const genName = currentGroup.names[currentGroup.genIndices[gi]];
+    const color = GENERATOR_COLORS[gi % GENERATOR_COLORS.length];
+    ctx.fillStyle = color;
+    ctx.fillRect(16, ly - 6, 20, 3);
+    ctx.fillStyle = '#c0c0d8';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Generator: ${genName}`, 44, ly);
+    ly += 22;
+  }
+
+  // Group info
+  ctx.fillStyle = '#8888a8';
+  ctx.font = "12px 'JetBrains Mono', monospace";
+  ctx.textAlign = 'left';
+  ctx.fillText(`|G| = ${n}`, 16, H - 16);
+}
+
+// Graph interaction
+const graphCanvas = document.getElementById('graph-canvas');
+graphCanvas.addEventListener('mousemove', (e) => {
+  if (currentTab !== 'cayley-graph' || !currentGroup) return;
+  const rect = graphCanvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  const n = currentGroup.elements.length;
+  const nodeRadius = n <= 12 ? 20 : n <= 24 ? 16 : 12;
+
+  let found = -1;
+  for (let i = 0; i < graphNodes.length; i++) {
+    const dx = mx - graphNodes[i].x;
+    const dy = my - graphNodes[i].y;
+    if (dx * dx + dy * dy < nodeRadius * nodeRadius * 1.5) {
+      found = i;
+      break;
+    }
+  }
+
+  if (found !== hoveredNode) {
+    hoveredNode = found;
+    renderCayleyGraph();
+
+    const infoPanel = document.getElementById('graph-info');
+    if (hoveredNode >= 0) {
+      infoPanel.style.display = 'block';
+      const el = currentGroup.elements[hoveredNode];
+      const order = permOrder(el);
+      let html = `<div class="info-row"><span class="info-label">Element</span><span class="info-value">${currentGroup.names[hoveredNode]}</span></div>`;
+      html += `<div class="info-row"><span class="info-label">Order</span><span class="info-value">${order}</span></div>`;
+      html += `<div class="info-row"><span class="info-label">Cycles</span><span class="info-value">${permToCycles(el)}</span></div>`;
+      document.getElementById('graph-info-content').innerHTML = html;
+    } else {
+      infoPanel.style.display = 'none';
+    }
+  }
+});
+
+graphCanvas.addEventListener('mouseleave', () => {
+  if (hoveredNode >= 0) {
+    hoveredNode = -1;
+    renderCayleyGraph();
+    document.getElementById('graph-info').style.display = 'none';
+  }
+});
+
+// ============================================================
+// CAYLEY TABLE
+// ============================================================
+
+let tableColorMode = 'element';
+let tableHighlightRow = -1, tableHighlightCol = -1;
+
+document.getElementById('btn-color-element').addEventListener('click', function() {
+  tableColorMode = 'element';
+  this.classList.add('active');
+  document.getElementById('btn-color-subgroup').classList.remove('active');
+  renderCayleyTable();
+});
+document.getElementById('btn-color-subgroup').addEventListener('click', function() {
+  tableColorMode = 'subgroup';
+  this.classList.add('active');
+  document.getElementById('btn-color-element').classList.remove('active');
+  renderCayleyTable();
+});
+
+function elementColor(idx, total) {
+  const hue = (idx / total) * 360;
+  return `hsla(${hue}, 60%, 45%, 0.25)`;
+}
+
+function subgroupColorForElement(idx) {
+  if (!currentSubgroups) return 'transparent';
+  // Find smallest non-trivial subgroup containing this element
+  for (const sg of currentSubgroups) {
+    if (sg.length > 1 && sg.length < currentGroup.elements.length && sg.includes(idx)) {
+      const hue = (currentSubgroups.indexOf(sg) * 60) % 360;
+      return `hsla(${hue}, 55%, 40%, 0.25)`;
+    }
+  }
+  return 'transparent';
+}
+
+function renderCayleyTable() {
+  if (!currentGroup) return;
+  const n = currentGroup.elements.length;
+  const table = currentMultTable;
+  const wrap = document.getElementById('table-wrap');
+
+  let html = '<table class="cayley-table"><thead><tr><th>*</th>';
+  for (let j = 0; j < n; j++) {
+    html += `<th>${currentGroup.names[j]}</th>`;
+  }
+  html += '</tr></thead><tbody>';
+
+  for (let i = 0; i < n; i++) {
+    html += `<tr><td>${currentGroup.names[i]}</td>`;
+    for (let j = 0; j < n; j++) {
+      const prod = table[i][j];
+      let cls = '';
+      if (i === tableHighlightRow && j === tableHighlightCol) cls = 'highlight-cell';
+      else if (i === tableHighlightRow && j !== tableHighlightCol) cls = 'highlight-row';
+      else if (j === tableHighlightCol && i !== tableHighlightRow) cls = 'highlight-col';
+
+      let bg = '';
+      if (tableColorMode === 'element') {
+        bg = elementColor(prod, n);
+      } else {
+        bg = subgroupColorForElement(prod);
+      }
+
+      html += `<td class="${cls}" data-row="${i}" data-col="${j}" style="background:${cls ? '' : bg}">${currentGroup.names[prod]}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+
+  // Click handler
+  wrap.querySelectorAll('td[data-row]').forEach(td => {
+    td.addEventListener('click', () => {
+      const r = parseInt(td.dataset.row);
+      const c = parseInt(td.dataset.col);
+      if (tableHighlightRow === r && tableHighlightCol === c) {
+        tableHighlightRow = -1;
+        tableHighlightCol = -1;
+      } else {
+        tableHighlightRow = r;
+        tableHighlightCol = c;
+      }
+      renderCayleyTable();
+    });
+  });
+}
+
+// ============================================================
+// SUBGROUP LATTICE
+// ============================================================
+
+let selectedSubgroup = -1;
+let latticeNodePositions = [];
+
+function renderSubgroupLattice() {
+  if (!currentGroup || !currentSubgroups) return;
+
+  const canvas = document.getElementById('lattice-canvas');
+  const W = canvas.parentElement.clientWidth - 360;
+  const H = Math.max(500, canvas.parentElement.clientHeight - 60);
+  canvas.width = Math.max(400, W);
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#0d0d16';
+  ctx.fillRect(0, 0, canvas.width, H);
+
+  const subgroups = currentSubgroups;
+  const nsg = subgroups.length;
+
+  // Determine levels by subgroup size
+  const sizes = [...new Set(subgroups.map(sg => sg.length))].sort((a, b) => a - b);
+  const sizeToLevel = {};
+  sizes.forEach((s, i) => sizeToLevel[s] = i);
+  const nLevels = sizes.length;
+
+  // Determine containment (Hasse diagram edges)
+  const covers = []; // [i,j] means subgroups[i] is covered by subgroups[j] (i < j in inclusion)
+  for (let i = 0; i < nsg; i++) {
+    for (let j = i + 1; j < nsg; j++) {
+      if (subgroups[j].length <= subgroups[i].length) continue;
+      // Check if i is a subset of j
+      const setJ = new Set(subgroups[j]);
+      if (subgroups[i].every(x => setJ.has(x))) {
+        // Check it's a cover: no k with i < k < j
+        let isCover = true;
+        for (let k = 0; k < nsg; k++) {
+          if (k === i || k === j) continue;
+          if (subgroups[k].length <= subgroups[i].length || subgroups[k].length >= subgroups[j].length) continue;
+          const setK = new Set(subgroups[k]);
+          if (subgroups[i].every(x => setK.has(x)) && subgroups[k].every(x => setJ.has(x))) {
+            isCover = false;
+            break;
+          }
+        }
+        if (isCover) covers.push([i, j]);
+      }
+    }
+  }
+
+  // Position nodes
+  const levelGroups = {};
+  subgroups.forEach((sg, idx) => {
+    const lvl = sizeToLevel[sg.length];
+    if (!levelGroups[lvl]) levelGroups[lvl] = [];
+    levelGroups[lvl].push(idx);
+  });
+
+  latticeNodePositions = new Array(nsg);
+  const padX = 60, padY = 60;
+  const usableW = canvas.width - 2 * padX;
+  const usableH = H - 2 * padY;
+
+  for (let lvl = 0; lvl < nLevels; lvl++) {
+    const group = levelGroups[lvl] || [];
+    const y = padY + usableH * (1 - lvl / Math.max(nLevels - 1, 1));
+    const count = group.length;
+    for (let i = 0; i < count; i++) {
+      const x = padX + usableW * (i + 0.5) / count;
+      latticeNodePositions[group[i]] = { x, y };
+    }
+  }
+
+  // Draw edges
+  for (const [i, j] of covers) {
+    const from = latticeNodePositions[i];
+    const to = latticeNodePositions[j];
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.strokeStyle = 'rgba(108,140,255,0.3)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // Draw nodes
+  for (let i = 0; i < nsg; i++) {
+    const pos = latticeNodePositions[i];
+    const isNormal = isNormalSubgroup(subgroups[i], currentGroup);
+    const isSel = i === selectedSubgroup;
+
+    ctx.beginPath();
+    const r = isSel ? 22 : 18;
+    if (isNormal) {
+      // Diamond shape for normal subgroups
+      ctx.moveTo(pos.x, pos.y - r);
+      ctx.lineTo(pos.x + r, pos.y);
+      ctx.lineTo(pos.x, pos.y + r);
+      ctx.lineTo(pos.x - r, pos.y);
+      ctx.closePath();
+    } else {
+      ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+    }
+
+    ctx.fillStyle = isSel ? 'rgba(108,140,255,0.3)' : 'rgba(20,20,36,0.9)';
+    ctx.fill();
+    ctx.strokeStyle = isNormal ? '#6cffc8' : 'rgba(108,140,255,0.6)';
+    ctx.lineWidth = isSel ? 2.5 : 1.5;
+    ctx.stroke();
+
+    // Label: order
+    ctx.fillStyle = isSel ? '#fff' : '#c0c0d8';
+    ctx.font = "12px 'JetBrains Mono', monospace";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(subgroups[i].length.toString(), pos.x, pos.y);
+  }
+
+  // Legend
+  ctx.font = "12px 'DM Sans', sans-serif";
+  ctx.fillStyle = '#8888a8';
+  ctx.textAlign = 'left';
+
+  // Normal subgroup legend
+  ctx.strokeStyle = '#6cffc8';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(16, 20);
+  ctx.lineTo(24, 14);
+  ctx.lineTo(32, 20);
+  ctx.lineTo(24, 26);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fillStyle = '#c0c0d8';
+  ctx.fillText('Normal subgroup', 40, 22);
+
+  ctx.beginPath();
+  ctx.arc(24, 44, 8, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(108,140,255,0.6)';
+  ctx.stroke();
+  ctx.fillStyle = '#c0c0d8';
+  ctx.fillText('Subgroup (order shown)', 40, 46);
+
+  // Render sidebar
+  renderSubgroupList();
+}
+
+function renderSubgroupList() {
+  const container = document.getElementById('subgroup-list');
+  const subgroups = currentSubgroups;
+  let html = '';
+
+  for (let i = 0; i < subgroups.length; i++) {
+    const sg = subgroups[i];
+    const isNormal = isNormalSubgroup(sg, currentGroup);
+    const isSel = i === selectedSubgroup;
+    const names = sg.map(idx => currentGroup.names[idx]).join(', ');
+    html += `<div class="subgroup-item${isSel ? ' selected' : ''}" data-sg="${i}">`;
+    html += `{${names}}`;
+    if (isNormal) html += `<span class="sg-normal">normal</span>`;
+    html += `</div>`;
+  }
+
+  container.innerHTML = html;
+
+  container.querySelectorAll('.subgroup-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const idx = parseInt(item.dataset.sg);
+      selectedSubgroup = selectedSubgroup === idx ? -1 : idx;
+      renderSubgroupLattice();
+    });
+  });
+}
+
+// Lattice canvas click
+document.getElementById('lattice-canvas').addEventListener('click', (e) => {
+  if (!currentGroup || !currentSubgroups) return;
+  const rect = e.target.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  for (let i = 0; i < latticeNodePositions.length; i++) {
+    const pos = latticeNodePositions[i];
+    if (!pos) continue;
+    const dx = mx - pos.x;
+    const dy = my - pos.y;
+    if (dx * dx + dy * dy < 25 * 25) {
+      selectedSubgroup = selectedSubgroup === i ? -1 : i;
+      renderSubgroupLattice();
+      return;
+    }
+  }
+});
+
+// ============================================================
+// SYMMETRY PLAYGROUND
+// ============================================================
+
+function renderSymmetryPlayground() {
+  if (!currentGroup) return;
+
+  const n = symPolygonN;
+  const controlsDiv = document.getElementById('sym-controls');
+  let html = '';
+
+  // Build symmetry buttons from group elements
+  const elements = currentGroup.elements;
+  const names = currentGroup.names;
+
+  // Identify rotations vs reflections for dihedral groups
+  for (let i = 0; i < elements.length; i++) {
+    const name = names[i];
+    const isRef = name.startsWith('s');
+    html += `<button class="sym-btn ${isRef ? 'reflection' : 'rotation'}" data-idx="${i}">${name}</button>`;
+  }
+
+  html += `<button class="sym-btn" style="border-color:rgba(255,220,80,0.5);margin-left:12px;" id="sym-reset">Reset</button>`;
+  controlsDiv.innerHTML = html;
+
+  controlsDiv.querySelectorAll('.sym-btn[data-idx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.idx);
+      applySymmetry(idx);
+    });
+  });
+
+  const resetBtn = document.getElementById('sym-reset');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      symCurrentPerm = permId(currentGroup.permSize);
+      symComposition = [];
+      document.getElementById('sym-status').innerHTML = 'Reset to identity.';
+      document.getElementById('composition-display').innerHTML = 'Compose symmetries by clicking multiple buttons.';
+      renderPolygon();
+    });
+  }
+
+  renderPolygon();
+}
+
+function applySymmetry(idx) {
+  if (symAnimating) return;
+
+  const el = currentGroup.elements[idx];
+  const prevPerm = symCurrentPerm.slice();
+  symCurrentPerm = permMul(el, symCurrentPerm);
+
+  // Find resulting element name
+  const resultIdx = findElementIndex(currentGroup.elements, symCurrentPerm);
+  const resultName = resultIdx >= 0 ? currentGroup.names[resultIdx] : '?';
+
+  symComposition.push(currentGroup.names[idx]);
+
+  document.getElementById('sym-status').innerHTML = `Applied <span>${currentGroup.names[idx]}</span>. Current state: <span>${resultName}</span>`;
+
+  // Composition display
+  if (symComposition.length > 0) {
+    const parts = symComposition.map(n => `<span class="op">${n}</span>`).join(' . ');
+    document.getElementById('composition-display').innerHTML = parts + ` <span class="eq">=</span> <span class="res">${resultName}</span>`;
+  }
+
+  // Animate
+  symAnimating = true;
+  symAnimFrom = prevPerm;
+  symAnimTo = symCurrentPerm;
+  symAnimStart = performance.now();
+  requestAnimationFrame(animatePolygon);
+}
+
+function animatePolygon(timestamp) {
+  const duration = 500;
+  const t = Math.min((timestamp - symAnimStart) / duration, 1);
+  const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+  renderPolygon(ease);
+
+  if (t < 1) {
+    requestAnimationFrame(animatePolygon);
+  } else {
+    symAnimating = false;
+    renderPolygon(1);
+  }
+}
+
+function renderPolygon(animT = 1) {
+  const canvas = document.getElementById('sym-canvas');
+  const W = canvas.parentElement.clientWidth - 40;
+  const H = Math.max(380, canvas.parentElement.clientHeight - 260);
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#0d0d16';
+  ctx.fillRect(0, 0, W, H);
+
+  const n = symPolygonN;
+  const cx = W / 2;
+  const cy = H / 2;
+  const radius = Math.min(W, H) * 0.35;
+
+  // Compute vertex positions for the identity polygon
+  const baseVertices = [];
+  for (let i = 0; i < n; i++) {
+    const angle = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    baseVertices.push({ x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) });
+  }
+
+  // Compute target vertices based on permutation
+  // The permutation tells us where each vertex goes
+  // If perm[i] = j, vertex i goes to position j
+  const fromPerm = symAnimFrom || symCurrentPerm;
+  const toPerm = symAnimTo || symCurrentPerm;
+
+  // Interpolate vertex positions
+  const vertices = [];
+  for (let i = 0; i < n; i++) {
+    // Where vertex i is in "from" state and "to" state
+    const fromPos = fromPerm[i] < n ? baseVertices[fromPerm[i]] : baseVertices[i];
+    const toPos = toPerm[i] < n ? baseVertices[toPerm[i]] : baseVertices[i];
+
+    if (fromPos && toPos) {
+      vertices.push({
+        x: fromPos.x + (toPos.x - fromPos.x) * animT,
+        y: fromPos.y + (toPos.y - fromPos.y) * animT
+      });
+    } else {
+      vertices.push(baseVertices[i] || { x: cx, y: cy });
+    }
+  }
+
+  // Draw reference polygon (ghost)
+  ctx.beginPath();
+  ctx.setLineDash([5, 5]);
+  for (let i = 0; i < n; i++) {
+    const v = baseVertices[i];
+    if (i === 0) ctx.moveTo(v.x, v.y);
+    else ctx.lineTo(v.x, v.y);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = 'rgba(108,140,255,0.15)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Draw transformed polygon
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const v = vertices[i];
+    if (i === 0) ctx.moveTo(v.x, v.y);
+    else ctx.lineTo(v.x, v.y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(108,140,255,0.08)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(108,140,255,0.7)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Draw vertices with labels
+  const vertColors = ['#6c8cff', '#ff6c8c', '#6cffc8', '#ffdc50', '#c86cff', '#ff9c6c',
+                       '#6cccff', '#ff6ccc', '#ccff6c', '#6cffff', '#ff6c6c', '#6c6cff'];
+
+  for (let i = 0; i < n; i++) {
+    const v = vertices[i];
+    const color = vertColors[i % vertColors.length];
+
+    // Vertex dot
+    ctx.beginPath();
+    ctx.arc(v.x, v.y, 10, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Label
+    ctx.fillStyle = '#fff';
+    ctx.font = "bold 11px 'JetBrains Mono', monospace";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText((i + 1).toString(), v.x, v.y);
+
+    // Reference position labels
+    const bv = baseVertices[i];
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.font = "10px 'JetBrains Mono', monospace";
+    const labelDx = (bv.x - cx) * 0.15;
+    const labelDy = (bv.y - cy) * 0.15;
+    ctx.fillText((i + 1).toString(), bv.x + labelDx, bv.y + labelDy);
+  }
+
+  // Draw center point
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.fill();
+}
+
+// ============================================================
+// UTILITY
+// ============================================================
+
+function hexAlpha(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// ============================================================
+// WINDOW RESIZE
+// ============================================================
+
+let resizeTimeout;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(() => {
+    if (currentGroup) {
+      initCayleyGraph();
+      renderCurrentTab();
+    }
+  }, 150);
+});
+
+// ============================================================
+// INIT
+// ============================================================
+
+function init() {
+  populateGroupSelect();
+  // Default: D_3 (nice example)
+  document.getElementById('group-select').value = 'dihedral:3';
+  loadGroup('dihedral', 3);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
